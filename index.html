@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="theme-color" content="#ff5c1a"/>
+<title>EduPath — by Aasim Khan</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<!-- ══════════════════════════════════════════
+     FIREBASE SDK (v9 compat — works in HTML)
+══════════════════════════════════════════ -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<style>
+:root{
+  --ink:#0d0d14;--bg:#f5f3ee;--cream:#faf8f3;
+  --orange:#ff5c1a;--green:#1db954;--blue:#1a56ff;--red:#ef4444;
+  --card:#fff;--border:#e4e0d8;--muted:#7a7570;--radius:16px;
+  --shadow:0 4px 24px rgba(0,0,0,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);}
+.hidden{display:none!important;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 20px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;border:none;transition:all .18s;}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--ink);}
+.btn-ghost:hover{border-color:var(--orange);color:var(--orange);}
+.btn-primary{background:var(--orange);color:#fff;}
+.btn-primary:hover{background:#e04a0d;transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,92,26,.35);}
+.btn-full{width:100%;padding:12px;}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none!important;}
+
+/* ── FIREBASE STATUS BANNER ── */
+#fb-status{background:#e8f5e9;border-bottom:2px solid var(--green);padding:8px 5%;font-size:.78rem;color:#1a6a2e;display:flex;align-items:center;gap:8px;}
+#fb-status.error{background:#fdecea;border-color:var(--red);color:#991b1b;}
+#fb-status.hidden{display:none;}
+
+/* ── RAZORPAY BANNER ── */
+#rzp-banner{background:#fffbf0;border-bottom:2px solid #f59e0b;padding:9px 5%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+#rzp-banner p{font-size:.77rem;color:#92400e;line-height:1.5;flex:1;}
+#rzp-banner a{color:var(--orange);font-weight:700;text-decoration:underline;}
+#rzp-banner button{background:#f59e0b;color:#fff;border:none;border-radius:50px;padding:4px 12px;font-size:.73rem;font-weight:700;cursor:pointer;flex-shrink:0;}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:100;background:var(--cream);border-bottom:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:64px;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.28rem;letter-spacing:-.5px;line-height:1.1;}
+.logo span{color:var(--orange);}
+.logo small{display:block;font-size:.58rem;color:var(--muted);font-weight:400;letter-spacing:.4px;font-family:'DM Sans',sans-serif;}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.nav-user{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--border);border-radius:50px;padding:5px 14px 5px 5px;cursor:pointer;}
+.nav-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#ff8c42);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.72rem;font-weight:700;}
+.nav-user-name{font-size:.82rem;font-weight:500;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── HERO ── */
+.hero{padding:70px 5% 54px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,92,26,.09),transparent);pointer-events:none;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--border);border-radius:50px;padding:6px 18px;font-size:.82rem;color:var(--muted);margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.hero-badge b{color:var(--orange);font-family:'Syne',sans-serif;}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,4.8vw,3.4rem);font-weight:800;line-height:1.1;max-width:720px;margin:0 auto 12px;}
+.hero h1 em{color:var(--orange);font-style:normal;}
+.by-ak{display:block;font-size:clamp(.85rem,2vw,1.1rem);color:var(--muted);font-weight:400;margin-top:8px;font-style:italic;}
+.hero-sub{color:var(--muted);font-size:.97rem;max-width:440px;margin:12px auto 24px;line-height:1.65;}
+.hero-ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;}
+.trial-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--border);border-radius:50px;padding:9px 20px;font-size:.86rem;font-weight:600;color:var(--green);box-shadow:0 2px 12px rgba(0,0,0,.06);}
+
+/* ── SECTION ── */
+.section{padding:38px 5%;}
+.sec-title{font-family:'Syne',sans-serif;font-size:1.38rem;font-weight:700;margin-bottom:4px;}
+.sec-sub{color:var(--muted);font-size:.85rem;margin-bottom:20px;}
+
+/* ── CLASS TABS ── */
+.class-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:26px;}
+.ctab-cl{padding:7px 17px;border-radius:50px;border:1.5px solid var(--border);background:#fff;font-weight:600;font-size:.82rem;cursor:pointer;transition:all .15s;font-family:'Syne',sans-serif;}
+.ctab-cl.active{background:var(--orange);color:#fff;border-color:var(--orange);}
+
+/* ── SUBJECT GRID ── */
+.subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+.subject-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:17px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.subject-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--orange);}
+.sub-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;margin-bottom:10px;}
+.subject-card h3{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:3px;}
+.sub-cls{color:var(--muted);font-size:.76rem;}
+.sub-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.sub-tag{font-size:.68rem;color:var(--muted);background:var(--bg);border-radius:50px;padding:2px 8px;border:1px solid var(--border);}
+.badge-free{position:absolute;top:9px;right:9px;background:var(--green);color:#fff;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:50px;}
+.badge-lock{position:absolute;top:9px;right:9px;background:#94a3b8;color:#fff;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:50px;}
+
+/* ── CHAPTER VIEW ── */
+#chapter-view{display:none;padding:36px 5%;}
+.back-btn{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:.84rem;cursor:pointer;margin-bottom:18px;background:none;border:none;font-family:'DM Sans',sans-serif;}
+.back-btn:hover{color:var(--orange);}
+.cv-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;}
+.cv-header h2{font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;}
+.cv-header p{color:var(--muted);font-size:.82rem;margin-top:3px;}
+
+/* ── TRIAL BANNER ── */
+#trial-banner{background:linear-gradient(135deg,#fff5f0,#fff);border:2px solid var(--orange);border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;}
+.t-info{display:flex;align-items:center;gap:9px;}
+.t-text strong{font-family:'Syne',sans-serif;font-size:.88rem;color:var(--orange);}
+.t-text p{font-size:.75rem;color:var(--muted);margin-top:2px;}
+#timer{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:var(--orange);letter-spacing:2px;}
+#timer.urgent{color:#e00;animation:pulse .8s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── CHAPTERS ── */
+.ch-list{display:flex;flex-direction:column;gap:8px;}
+.ch-item{background:var(--card);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;}
+.ch-head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;cursor:pointer;}
+.ch-left{display:flex;align-items:center;gap:10px;}
+.ch-num{width:30px;height:30px;background:var(--bg);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:.73rem;color:var(--muted);flex-shrink:0;}
+.ch-name{font-family:'Syne',sans-serif;font-weight:600;font-size:.88rem;}
+.ch-tags{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap;}
+.tag{padding:2px 6px;border-radius:50px;font-size:.62rem;font-weight:600;}
+.tn{background:#e8f4fd;color:#1a6eb5;}.td{background:#fdecea;color:#c0392b;}
+.tp{background:#eafaf1;color:#1e8449;}.tl{background:#f5f0ff;color:#6d28d9;}
+.ch-arr{font-size:.78rem;transition:transform .2s;color:var(--muted);}
+.ch-arr.open{transform:rotate(180deg);}
+.ch-body{display:none;border-top:1px solid var(--border);}
+.ch-body.open{display:block;}
+.ctabs{display:flex;gap:5px;padding:11px 15px 0;flex-wrap:wrap;}
+.ctab{padding:5px 12px;border-radius:7px;font-size:.77rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;transition:all .15s;}
+.ctab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+.cpanel{display:none;padding:12px 15px 15px;}
+.cpanel.active{display:block;}
+
+/* ── NOTES ── */
+.nt-tabs{display:flex;gap:6px;margin-bottom:11px;}
+.ntt{padding:4px 12px;border-radius:6px;font-size:.75rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;}
+.ntt.active{background:var(--orange);color:#fff;border-color:var(--orange);}
+.notes-body{background:var(--bg);border-radius:10px;padding:15px;font-size:.84rem;line-height:1.76;color:#333;max-height:520px;overflow-y:auto;}
+.notes-body h3{font-family:'Syne',sans-serif;font-weight:700;font-size:.92rem;color:var(--ink);margin:13px 0 5px;border-left:3px solid var(--orange);padding-left:8px;}
+.notes-body h3:first-child{margin-top:0;}
+.notes-body p{margin-bottom:8px;}
+.notes-body ul,.notes-body ol{padding-left:17px;margin:6px 0 10px;}
+.notes-body li{margin-bottom:4px;}
+.notes-body .formula{background:#fff;border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-family:monospace;font-size:.86rem;margin:7px 0;color:var(--blue);overflow-x:auto;}
+.notes-body .tip{background:#fffbf0;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:0 7px 7px 0;font-size:.8rem;margin:8px 0;}
+.notes-body .tip::before{content:'💡 Tip: ';font-weight:700;color:#92400e;}
+.notes-body table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.77rem;}
+.notes-body th{background:var(--ink);color:#fff;padding:5px 8px;text-align:left;}
+.notes-body td{padding:4px 8px;border-bottom:1px solid var(--border);}
+
+/* ── QUESTIONS ── */
+.q-list{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.q-item{background:#fff;border:1.5px solid var(--border);border-radius:9px;padding:12px 13px;}
+.q-num{font-family:'Syne',sans-serif;font-size:.66rem;color:var(--orange);font-weight:700;margin-bottom:4px;text-transform:uppercase;}
+.q-text{font-size:.84rem;line-height:1.5;font-weight:500;margin-bottom:8px;}
+.q-opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.qopt{padding:5px 9px;border-radius:6px;font-size:.76rem;cursor:pointer;border:1.5px solid var(--border);background:#fff;text-align:left;transition:all .15s;font-family:'DM Sans',sans-serif;}
+.qopt:hover:not(:disabled){border-color:var(--blue);background:#f0f4ff;}
+.qopt.correct{background:#eafaf1!important;border-color:var(--green)!important;color:#166534!important;font-weight:600;}
+.qopt.wrong{background:#fef2f2!important;border-color:var(--red)!important;color:#991b1b!important;}
+.q-exp{display:none;margin-top:7px;padding:6px 10px;background:#fffbf0;border-left:3px solid var(--orange);border-radius:0 5px 5px 0;font-size:.77rem;color:#7c5106;}
+.q-exp.show{display:block;}
+.q-more{background:var(--bg);border-radius:9px;padding:11px;text-align:center;font-size:.78rem;color:var(--muted);margin-top:7px;border:1px dashed var(--border);}
+.q-more strong{color:var(--orange);font-family:'Syne',sans-serif;}
+
+/* ── LECTURE ── */
+.lecture-card{background:linear-gradient(135deg,#f5f0ff,#fff);border:2px dashed #a78bfa;border-radius:12px;padding:26px;text-align:center;}
+.lecture-card .lc-icon{font-size:2.2rem;margin-bottom:9px;}
+.lecture-card h3{font-family:'Syne',sans-serif;font-weight:700;font-size:.97rem;margin-bottom:5px;}
+.lecture-card p{color:var(--muted);font-size:.8rem;line-height:1.6;}
+
+/* ── PRICING ── */
+#pricing{padding:54px 5%;background:var(--cream);border-top:1.5px solid var(--border);}
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:860px;margin:0 auto;}
+.pc{background:#fff;border:1.5px solid var(--border);border-radius:17px;padding:23px;position:relative;}
+.pc.pop{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,92,26,.1);}
+.pc-pop-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--orange);color:#fff;padding:3px 13px;border-radius:50px;font-size:.7rem;font-weight:700;white-space:nowrap;}
+.pc h3{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;}
+.pc-price{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;margin:8px 0 0;}
+.pc-inr{font-size:.73rem;color:var(--muted);margin-bottom:12px;display:block;}
+.pc ul{list-style:none;margin-bottom:15px;}
+.pc ul li{font-size:.8rem;padding:3px 0;color:var(--muted);}
+.pc ul li::before{content:'✓  ';color:var(--green);font-weight:700;}
+
+/* ══════════════════════════════════════
+   LOGIN / SIGNUP MODAL
+══════════════════════════════════════ */
+#login-overlay{display:none;position:fixed;inset:0;background:rgba(13,13,20,.88);backdrop-filter:blur(8px);z-index:300;align-items:center;justify-content:center;}
+#login-overlay.show{display:flex;}
+.login-box{background:#fff;border-radius:22px;padding:34px;max-width:400px;width:92%;position:relative;max-height:90vh;overflow-y:auto;}
+.login-close{position:absolute;top:14px;right:14px;background:var(--bg);border:none;border-radius:50%;width:28px;height:28px;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.login-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--orange);margin-bottom:3px;}
+.login-box h2{font-family:'Syne',sans-serif;font-size:1.42rem;font-weight:800;margin-bottom:3px;}
+.login-box>p{color:var(--muted);font-size:.82rem;margin-bottom:18px;}
+.tab-sw{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:18px;}
+.tsw{flex:1;padding:7px;border-radius:7px;font-size:.81rem;font-weight:600;cursor:pointer;border:none;background:transparent;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.tsw.active{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.fg{margin-bottom:13px;}
+.fg label{display:block;font-size:.74rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px;}
+.fg input,.fg select{width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif;font-size:.86rem;background:#fff;color:var(--ink);transition:border-color .15s;}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--orange);}
+.f-error{color:var(--red);font-size:.75rem;margin-top:-7px;margin-bottom:9px;display:none;padding:6px 10px;background:#fef2f2;border-radius:7px;}
+.f-error.show{display:block;}
+.f-success{color:var(--green);font-size:.75rem;margin-bottom:9px;display:none;padding:6px 10px;background:#eafaf1;border-radius:7px;}
+.f-success.show{display:block;}
+
+/* loading spinner */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── LOCK OVERLAY ── */
+#lock-overlay{display:none;position:fixed;inset:0;background:rgba(13,13,20,.88);backdrop-filter:blur(8px);z-index:200;align-items:center;justify-content:center;}
+#lock-overlay.show{display:flex;}
+.lock-box{background:#fff;border-radius:21px;padding:32px;max-width:400px;width:92%;text-align:center;}
+.lock-box h2{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin:9px 0 6px;}
+.lock-box p{color:var(--muted);font-size:.84rem;line-height:1.6;margin-bottom:14px;}
+.lock-price{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--orange);}
+.lock-inr{font-size:.78rem;color:var(--muted);display:block;margin-bottom:14px;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:9px 20px;border-radius:50px;font-size:.81rem;font-weight:500;z-index:400;transition:transform .3s;white-space:nowrap;max-width:90vw;text-align:center;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.success{background:#166534;}
+#toast.error{background:#991b1b;}
+
+footer{text-align:center;padding:22px;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);}
+
+@media(max-width:600px){
+  .q-opts{grid-template-columns:1fr;}
+  #trial-banner,.cv-header{flex-direction:column;}
+  .hero-ctas{flex-direction:column;align-items:center;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ FIREBASE STATUS ══ -->
+<div id="fb-status" class="hidden">
+  <span id="fb-status-icon">🔥</span>
+  <span id="fb-status-text">Connecting to Firebase...</span>
+</div>
+
+<!-- ══ RAZORPAY BANNER ══ -->
+<div id="rzp-banner">
+  <p>🔑 <strong>Razorpay:</strong> Go to <a href="https://dashboard.razorpay.com" target="_blank">dashboard.razorpay.com</a> → Settings → API Keys → Generate Test Key → Paste in <strong>RAZORPAY_KEY_ID</strong> below in the script.</p>
+  <button onclick="this.parentElement.style.display='none'">✕</button>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="logo">Edu<span>Path</span><small>by Aasim Khan</small></div>
+  <div class="nav-right">
+    <div id="nav-logged-out" class="hidden" style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" onclick="AuthUI.open('login')">Login</button>
+      <button class="btn btn-primary" onclick="AuthUI.open('signup')">Sign Up Free</button>
+    </div>
+    <div id="nav-logged-in" class="hidden" style="display:none;align-items:center;gap:8px;">
+      <div class="nav-user" onclick="AuthUI.open('login')">
+        <div class="nav-avatar" id="nav-avatar">U</div>
+        <span class="nav-user-name" id="nav-name">Student</span>
+      </div>
+      <button class="btn btn-ghost" onclick="AuthModule.logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<div class="hero" id="home-hero">
+  <div class="hero-badge">✦ &nbsp;Welcome to &nbsp;<b>EduPath by Aasim Khan</b>&nbsp; · Classes 6–12</div>
+  <h1>Notes. DPPs. Practice.<br/><em>Score Higher.</em><span class="by-ak">— by Aasim Khan</span></h1>
+  <p class="hero-sub">India's most student-friendly study platform. Real notes, real questions, built with care.</p>
+  <div class="hero-ctas">
+    <div class="trial-pill">🎁 &nbsp;Try FREE for 30 minutes — no signup needed</div>
+    <button class="btn btn-primary" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">See Plans</button>
+  </div>
+</div>
+
+<!-- ══ HOME ══ -->
+<div class="section" id="home-section">
+  <div class="sec-title">Pick Your Class</div>
+  <div class="sec-sub">Select class → subject → chapter → start learning</div>
+  <div class="class-tabs" id="class-tabs"></div>
+  <div class="subject-grid" id="subject-grid"></div>
+</div>
+
+<!-- ══ CHAPTER VIEW ══ -->
+<div id="chapter-view">
+  <button class="back-btn" onclick="App.goBack()">← Back to Subjects</button>
+  <div id="trial-banner">
+    <div class="t-info">
+      <div style="font-size:1.3rem">⏳</div>
+      <div class="t-text">
+        <strong>FREE TRIAL ACTIVE</strong>
+        <p>30 min free. Buy to unlock forever.</p>
+      </div>
+    </div>
+    <div id="timer">30:00</div>
+  </div>
+  <div class="cv-header">
+    <div><h2 id="cv-title">Subject</h2><p id="cv-sub">Loading...</p></div>
+    <button class="btn btn-primary" onclick="Payment.openPurchase()">🔓 Unlock Full Course</button>
+  </div>
+  <div class="ch-list" id="ch-list"></div>
+</div>
+
+<!-- ══ PRICING ══ -->
+<div id="pricing">
+  <div style="text-align:center;margin-bottom:28px;">
+    <div class="sec-title">Simple Pricing</div>
+    <div class="sec-sub">One-time · Lifetime access · No hidden fees</div>
+  </div>
+  <div class="pricing-grid">
+    <div class="pc">
+      <h3>Basic Plan</h3>
+      <div class="pc-price">$0.70</div>
+      <span class="pc-inr">≈ ₹59 · Single subject</span>
+      <ul><li>All chapters — 1 subject</li><li>Short + Deep-Dive Notes</li><li>DPPs + Practice Questions</li><li>Lifetime access</li></ul>
+      <button class="btn btn-ghost btn-full" onclick="Payment.trigger(59,'Basic Plan')">Buy — $0.70</button>
+    </div>
+    <div class="pc pop">
+      <div class="pc-pop-tag">⭐ MOST POPULAR</div>
+      <h3>Class Pack</h3>
+      <div class="pc-price">$9.60</div>
+      <span class="pc-inr">≈ ₹799 · All subjects for your class</span>
+      <ul><li>Every subject in your class</li><li>Short + Deep-Dive Notes</li><li>DPPs + All Practice Questions</li><li>Video Lectures (when uploaded)</li><li>Lifetime access + free updates</li></ul>
+      <button class="btn btn-primary btn-full" onclick="Payment.trigger(799,'Class Pack')">Buy — $9.60</button>
+    </div>
+    <div class="pc">
+      <h3>All Classes 6–12</h3>
+      <div class="pc-price">$24</div>
+      <span class="pc-inr">≈ ₹1999 · Everything</span>
+      <ul><li>Classes 6–12 all subjects</li><li>Share with 1 sibling free</li><li>Priority support by Aasim Khan</li><li>Lifetime access</li></ul>
+      <button class="btn btn-ghost btn-full" onclick="Payment.trigger(1999,'All Classes Pack')">Buy — $24</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     LOGIN / SIGNUP MODAL
+══════════════════════════════════════ -->
+<div id="login-overlay">
+  <div class="login-box">
+    <button class="login-close" onclick="AuthUI.close()">✕</button>
+    <div class="login-logo">EduPath 🔥</div>
+    <h2 id="modal-title">Welcome Back</h2>
+    <p id="modal-sub">Sign in to track your progress.</p>
+
+    <div class="tab-sw">
+      <button class="tsw active" id="tsw-login" onclick="AuthUI.switchTab('login')">Login</button>
+      <button class="tsw" id="tsw-signup" onclick="AuthUI.switchTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="form-login">
+      <div class="fg">
+        <label>Email Address</label>
+        <input type="email" id="l-email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')AuthModule.login()"/>
+      </div>
+      <div class="fg">
+        <label>Password</label>
+        <input type="password" id="l-pass" placeholder="Your password" onkeydown="if(event.key==='Enter')AuthModule.login()"/>
+      </div>
+      <div class="f-error" id="l-error"></div>
+      <button class="btn btn-primary btn-full" id="l-btn" onclick="AuthModule.login()" style="margin-bottom:8px;">
+        Login →
+      </button>
+      <p style="text-align:center;font-size:.74rem;color:var(--muted);">Don't have an account? <a href="#" onclick="AuthUI.switchTab('signup');return false;" style="color:var(--orange);font-weight:600;">Sign Up free</a></p>
+    </div>
+
+    <!-- SIGNUP -->
+    <div id="form-signup" class="hidden">
+      <div class="fg">
+        <label>Full Name</label>
+        <input type="text" id="s-name" placeholder="Your full name"/>
+      </div>
+      <div class="fg">
+        <label>Your Class</label>
+        <select id="s-class">
+          <option value="">Select your class</option>
+          <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+          <option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Email Address</label>
+        <input type="email" id="s-email" placeholder="you@email.com"/>
+      </div>
+      <div class="fg">
+        <label>Password (min 6 characters)</label>
+        <input type="password" id="s-pass" placeholder="Create a strong password" onkeydown="if(event.key==='Enter')AuthModule.signup()"/>
+      </div>
+      <div class="f-error" id="s-error"></div>
+      <div class="f-success" id="s-success"></div>
+      <button class="btn btn-primary btn-full" id="s-btn" onclick="AuthModule.signup()" style="margin-bottom:8px;">
+        Create Account →
+      </button>
+      <p style="text-align:center;font-size:.74rem;color:var(--muted);">Already have an account? <a href="#" onclick="AuthUI.switchTab('login');return false;" style="color:var(--orange);font-weight:600;">Login</a></p>
+    </div>
+
+    <p style="text-align:center;font-size:.7rem;color:var(--muted);margin-top:14px;line-height:1.5;">
+      By signing up you agree to our Terms of Service.<br/>
+      <strong style="color:var(--orange);">🔒 Secured by Google Firebase</strong>
+    </p>
+  </div>
+</div>
+
+<!-- ══ LOCK OVERLAY ══ -->
+<div id="lock-overlay">
+  <div class="lock-box">
+    <div style="font-size:2.5rem">🔒</div>
+    <h2>Trial Ended!</h2>
+    <p>Your 30-minute free trial is over. Get lifetime access to all notes, DPPs, and practice questions by Aasim Khan.</p>
+    <div class="lock-price">$9.60</div>
+    <span class="lock-inr">≈ ₹799 (was ₹1499)</span>
+    <button class="btn btn-primary btn-full" style="font-size:.9rem;" onclick="Payment.trigger(799,'Class Pack')">🔓 Unlock Now — $9.60</button>
+    <button class="btn btn-ghost btn-full" style="margin-top:7px;" onclick="document.getElementById('lock-overlay').classList.remove('show')">Maybe Later</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<footer>© 2025 <strong>EduPath</strong> · Created by <strong>Aasim Khan</strong> · Powered by Google Firebase 🔥</footer>
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT — ALL MODULES
+══════════════════════════════════════════════════════════ -->
+<script>
+
+/* ─────────────────────────────────────────────────
+   ★ CONFIG — PASTE YOUR KEYS HERE ★
+───────────────────────────────────────────────── */
+
+// 🔥 YOUR FIREBASE CONFIG (extracted from your screenshot)
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyDpXso_5Dr6jgxmqIztnbDFm9vmwu915sM",
+  authDomain:        "edupath-4be41.firebaseapp.com",
+  projectId:         "edupath-4be41",
+  storageBucket:     "edupath-4be41.firebasestorage.app",
+  messagingSenderId: "228395267063",
+  appId:             "1:228395267063:web:79c697078c93bad09bf4f2"
+};
+
+// 💳 RAZORPAY KEY — paste yours here (rzp_test_...)
+const RAZORPAY_KEY_ID = "rzp_test_PASTE_YOUR_KEY_HERE";
+
+/* ─────────────────────────────────────────────────
+   FIREBASE INIT
+───────────────────────────────────────────────── */
+let db, auth;
+try {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  db   = firebase.firestore();
+  showFBStatus('✅ Firebase connected — EduPath is live!', 'success');
+  setTimeout(() => document.getElementById('fb-status').classList.add('hidden'), 3000);
+} catch(e) {
+  showFBStatus('❌ Firebase connection failed: ' + e.message, 'error');
+}
+
+function showFBStatus(msg, type) {
+  const el = document.getElementById('fb-status');
+  el.classList.remove('hidden', 'error');
+  if (type === 'error') el.classList.add('error');
+  document.getElementById('fb-status-text').textContent = msg;
+  el.style.display = 'flex';
+}
+
+/* ─────────────────────────────────────────────────
+   MODULE: AUTH UI (modal open/close/tabs)
+───────────────────────────────────────────────── */
+const AuthUI = {
+  open(tab = 'login') {
+    document.getElementById('login-overlay').classList.add('show');
+    this.switchTab(tab);
+    this.clearErrors();
+  },
+  close() {
+    document.getElementById('login-overlay').classList.remove('show');
+    this.clearErrors();
+  },
+  switchTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('tsw-login').classList.toggle('active', isLogin);
+    document.getElementById('tsw-signup').classList.toggle('active', !isLogin);
+    document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+    document.getElementById('form-signup').classList.toggle('hidden', isLogin);
+    document.getElementById('modal-title').textContent = isLogin ? 'Welcome Back' : 'Create Your Account';
+    document.getElementById('modal-sub').textContent   = isLogin
+      ? 'Sign in to track your progress and unlock courses.'
+      : 'Join EduPath by Aasim Khan — free to start!';
+    this.clearErrors();
+  },
+  clearErrors() {
+    ['l-error','s-error'].forEach(id => {
+      const el = document.getElementById(id);
+      el.classList.remove('show');
+      el.textContent = '';
+    });
+    const suc = document.getElementById('s-success');
+    suc.classList.remove('show');
+    suc.textContent = '';
+  },
+  showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.add('show');
+  },
+  setLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    if (loading) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Please wait...';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = btnId === 'l-btn' ? 'Login →' : 'Create Account →';
+    }
+  }
+};
+
+/* ─────────────────────────────────────────────────
+   MODULE: AUTH (Firebase Email/Password)
+───────────────────────────────────────────────── */
+const AuthModule = {
+
+  // ── LOGIN ──
+  async login() {
+    const email = document.getElementById('l-email').value.trim();
+    const pass  = document.getElementById('l-pass').value;
+
+    if (!email || !pass) {
+      AuthUI.showError('l-error', 'Please enter your email and password.');
+      return;
+    }
+
+    AuthUI.setLoading('l-btn', true);
+    try {
+      await auth.signInWithEmailAndPassword(email, pass);
+      // onAuthStateChanged handles the rest
+      AuthUI.close();
+      Toast.show('Welcome back! 🎉', 'success');
+    } catch (err) {
+      const msg = this._friendlyError(err.code);
+      AuthUI.showError('l-error', msg);
+    }
+    AuthUI.setLoading('l-btn', false);
+  },
+
+  // ── SIGNUP ──
+  async signup() {
+    const name  = document.getElementById('s-name').value.trim();
+    const cls   = document.getElementById('s-class').value;
+    const email = document.getElementById('s-email').value.trim();
+    const pass  = document.getElementById('s-pass').value;
+
+    if (!name)  { AuthUI.showError('s-error', 'Please enter your full name.'); return; }
+    if (!cls)   { AuthUI.showError('s-error', 'Please select your class.'); return; }
+    if (!email) { AuthUI.showError('s-error', 'Please enter your email address.'); return; }
+    if (pass.length < 6) { AuthUI.showError('s-error', 'Password must be at least 6 characters.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      AuthUI.showError('s-error', 'Please enter a valid email address.');
+      return;
+    }
+
+    AuthUI.setLoading('s-btn', true);
+    try {
+      // Step 1: Create auth user
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+
+      // Step 2: Update display name
+      await cred.user.updateProfile({ displayName: name });
+
+      // Step 3: Save to Firestore → users/{uid}
+      await db.collection('users').doc(cred.user.uid).set({
+        name:      name,
+        email:     email,
+        class:     cls,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        unlocked:  [],
+        uid:       cred.user.uid
+      });
+
+      const suc = document.getElementById('s-success');
+      suc.textContent = '✅ Account created successfully! Welcome to EduPath!';
+      suc.classList.add('show');
+
+      setTimeout(() => {
+        AuthUI.close();
+        Toast.show(`Welcome to EduPath, ${name}! 🎊`, 'success');
+      }, 1500);
+
+    } catch (err) {
+      AuthUI.showError('s-error', this._friendlyError(err.code));
+    }
+    AuthUI.setLoading('s-btn', false);
+  },
+
+  // ── LOGOUT ──
+  async logout() {
+    await auth.signOut();
+    Toast.show('Logged out. See you soon! 👋');
+  },
+
+  // ── FRIENDLY ERROR MESSAGES ──
+  _friendlyError(code) {
+    const map = {
+      'auth/user-not-found':       'No account found with this email. Please sign up.',
+      'auth/wrong-password':       'Incorrect password. Please try again.',
+      'auth/email-already-in-use': 'An account with this email already exists. Please login.',
+      'auth/invalid-email':        'Please enter a valid email address.',
+      'auth/weak-password':        'Password is too weak. Use at least 6 characters.',
+      'auth/network-request-failed': 'Network error. Check your internet connection.',
+      'auth/too-many-requests':    'Too many attempts. Please wait a few minutes and try again.',
+      'auth/invalid-credential':   'Email or password is incorrect. Please try again.',
+    };
+    return map[code] || 'Something went wrong. Please try again.';
+  }
+};
+
+/* ─────────────────────────────────────────────────
+   FIREBASE AUTH STATE LISTENER
+   Runs automatically when login/logout/page load
+───────────────────────────────────────────────── */
+auth.onAuthStateChanged(async (user) => {
+  const loggedOut = document.getElementById('nav-logged-out');
+  const loggedIn  = document.getElementById('nav-logged-in');
+
+  if (user) {
+    // User is logged in
+    loggedOut.style.display = 'none';
+    loggedIn.style.display  = 'flex';
+
+    // Try to get name from Firestore first, fallback to auth displayName
+    try {
+      const doc = await db.collection('users').doc(user.uid).get();
+      const name = doc.exists ? doc.data().name : (user.displayName || 'Student');
+      document.getElementById('nav-avatar').textContent = name[0].toUpperCase();
+      document.getElementById('nav-name').textContent   = name.split(' ')[0];
+    } catch(e) {
+      const name = user.displayName || 'Student';
+      document.getElementById('nav-avatar').textContent = name[0].toUpperCase();
+      document.getElementById('nav-name').textContent   = name.split(' ')[0];
+    }
+  } else {
+    // Not logged in
+    loggedOut.style.display = 'flex';
+    loggedIn.style.display  = 'none';
+  }
+});
+
+/* ─────────────────────────────────────────────────
+   MODULE: PAYMENT (Razorpay)
+───────────────────────────────────────────────── */
+const Payment = {
+  openPurchase() {
+    document.getElementById('lock-overlay').classList.add('show');
+  },
+  trigger(amountINR, planName) {
+    if (!RAZORPAY_KEY_ID || RAZORPAY_KEY_ID === 'rzp_test_PASTE_YOUR_KEY_HERE') {
+      Toast.show('⚠️ Paste your Razorpay Key ID in the script first!', 'error');
+      return;
+    }
+    const user = auth.currentUser;
+    new Razorpay({
+      key:         RAZORPAY_KEY_ID,
+      amount:      amountINR * 100,
+      currency:    'INR',
+      name:        'EduPath by Aasim Khan',
+      description: planName,
+      handler:     (res) => this._onSuccess(res.razorpay_payment_id, planName),
+      prefill: {
+        name:  user?.displayName || 'Student',
+        email: user?.email || ''
+      },
+      theme:  { color: '#ff5c1a' },
+      modal:  { ondismiss: () => Toast.show('Payment cancelled.') }
+    }).open();
+  },
+  async _onSuccess(paymentId, planName) {
+    // Save unlocked plan to Firestore (if logged in)
+    const user = auth.currentUser;
+    if (user) {
+      try {
+        await db.collection('users').doc(user.uid).update({
+          unlocked: firebase.firestore.FieldValue.arrayUnion(planName),
+          lastPayment: { id: paymentId, plan: planName, date: firebase.firestore.FieldValue.serverTimestamp() }
+        });
+      } catch(e) { console.warn('Could not save unlock to Firestore:', e); }
+    }
+    // Unlock UI
+    Trial.unlock();
+    document.getElementById('lock-overlay').classList.remove('show');
+    Toast.show(`🎉 Payment successful! Course unlocked!`, 'success');
+    const banner = document.getElementById('trial-banner');
+    banner.style.background   = 'linear-gradient(135deg,#eafaf1,#fff)';
+    banner.style.borderColor  = '#1db954';
+    banner.querySelector('.t-text').innerHTML =
+      `<strong style="color:#1db954">✅ FULL ACCESS UNLOCKED</strong><p>Payment: ${paymentId.slice(0,14)}...</p>`;
+    const t = document.getElementById('timer');
+    t.textContent = '∞';
+    t.style.color = '#1db954';
+    t.classList.remove('urgent');
+    document.getElementById('ch-list').style.filter = '';
+    document.getElementById('ch-list').style.pointerEvents = '';
+    App.renderSubjectGrid();
+  }
+};
+
+/* ─────────────────────────────────────────────────
+   MODULE: TRIAL TIMER
+───────────────────────────────────────────────── */
+const Trial = {
+  secs: 30 * 60, ref: null, started: false, ended: false, unlocked: false,
+  start() {
+    if (this.started || this.unlocked) return;
+    this.started = true;
+    this.ref = setInterval(() => {
+      this.secs--;
+      const m = Math.floor(this.secs/60).toString().padStart(2,'0');
+      const s = (this.secs%60).toString().padStart(2,'0');
+      const el = document.getElementById('timer');
+      el.textContent = `${m}:${s}`;
+      if (this.secs <= 120) el.classList.add('urgent');
+      if (this.secs <= 0) { clearInterval(this.ref); this._end(); }
+    }, 1000);
+  },
+  _end() {
+    this.ended = true;
+    document.getElementById('lock-overlay').classList.add('show');
+    document.getElementById('ch-list').style.filter = 'blur(5px)';
+    document.getElementById('ch-list').style.pointerEvents = 'none';
+    App.renderSubjectGrid();
+  },
+  unlock() { this.unlocked = true; this.ended = false; clearInterval(this.ref); },
+  isLocked() { return this.ended && !this.unlocked; }
+};
+
+/* ─────────────────────────────────────────────────
+   MODULE: TOAST
+───────────────────────────────────────────────── */
+const Toast = {
+  show(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (type ? ' '+type : '');
+    clearTimeout(this._ref);
+    this._ref = setTimeout(() => t.className = '', 3500);
+  }
+};
+
+/* ─────────────────────────────────────────────────
+   COURSE DATA
+───────────────────────────────────────────────── */
+const CLASSES = {
+  6:{pq:56,subs:[
+    {id:"6m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Knowing Our Numbers","Whole Numbers","Playing with Numbers","Basic Geometrical Ideas","Understanding Elementary Shapes","Integers","Fractions","Decimals","Data Handling","Mensuration"]},
+    {id:"6s",name:"Science",icon:"🔬",color:"#eafaf1",ch:["Food: Where Does it Come From","Components of Food","Fibre to Fabric","Sorting Materials","Separation of Substances","Changes Around Us","Getting to Know Plants","Body Movements","The Living Organisms","Motion and Measurement"]},
+    {id:"6e",name:"English",icon:"📖",color:"#fef9e7",ch:["A Tale of Two Birds","The Friendly Mongoose","The Shepherd's Treasure","Tansen","The Wonderful Words"]},
+    {id:"6ss",name:"Social Science",icon:"🌍",color:"#f5eef8",ch:["What Where How and When","Earliest People","From Gathering to Growing Food","In the Earliest Cities","What Books and Burials Tell Us","Kingdoms and Kings"]},
+  ]},
+  7:{pq:90,subs:[
+    {id:"7m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Integers","Fractions and Decimals","Data Handling","Simple Equations","Lines and Angles","The Triangle and Its Properties","Congruence of Triangles","Comparing Quantities","Rational Numbers","Practical Geometry"]},
+    {id:"7s",name:"Science",icon:"🔬",color:"#eafaf1",ch:["Nutrition in Plants","Nutrition in Animals","Fibre to Fabric","Heat","Acids Bases and Salts","Physical and Chemical Changes","Weather Climate and Adaptations","Winds Storms and Cyclones","Soil","Respiration in Organisms"]},
+    {id:"7e",name:"English",icon:"📖",color:"#fef9e7",ch:["Three Questions","A Gift of Chappals","Gopal and the Hilsa Fish","The Ashes That Made Trees Bloom","Quality"]},
+  ]},
+  8:{pq:90,subs:[
+    {id:"8m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Rational Numbers","Linear Equations","Understanding Quadrilaterals","Practical Geometry","Data Handling","Squares and Square Roots","Cubes and Cube Roots","Comparing Quantities","Algebraic Expressions","Visualising Solid Shapes"]},
+    {id:"8s",name:"Science",icon:"🔬",color:"#eafaf1",ch:["Crop Production","Microorganisms","Coal and Petroleum","Combustion and Flame","Conservation of Plants","Reproduction in Animals","Force and Pressure","Friction","Sound","Chemical Effects of Current"]},
+  ]},
+  9:{pq:90,subs:[
+    {id:"9p",name:"Physics",icon:"⚛️",color:"#fdecea",ch:["Motion","Force and Laws of Motion","Gravitation","Work Energy and Power","Sound"]},
+    {id:"9c",name:"Chemistry",icon:"🧪",color:"#eafaf1",ch:["Matter in Our Surroundings","Is Matter Around Us Pure","Atoms and Molecules","Structure of the Atom","Chemical Reactions"]},
+    {id:"9b",name:"Biology",icon:"🧬",color:"#f0fdf4",ch:["The Fundamental Unit of Life","Tissues","Diversity in Living Organisms","Why Do We Fall Ill","Natural Resources"]},
+    {id:"9m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Number Systems","Polynomials","Coordinate Geometry","Linear Equations","Euclids Geometry","Lines and Angles","Triangles","Quadrilaterals","Circles","Herons Formula"]},
+  ]},
+  10:{pq:90,subs:[
+    {id:"10p",name:"Physics",icon:"⚛️",color:"#fdecea",ch:["Light Reflection and Refraction","Human Eye","Electricity","Magnetic Effects of Current","Sources of Energy"]},
+    {id:"10c",name:"Chemistry",icon:"🧪",color:"#eafaf1",ch:["Chemical Reactions","Acids Bases and Salts","Metals and Non-Metals","Carbon and Its Compounds","Periodic Classification"]},
+    {id:"10b",name:"Biology",icon:"🧬",color:"#f0fdf4",ch:["Life Processes","Control and Coordination","How Do Organisms Reproduce","Heredity and Evolution","Our Environment"]},
+    {id:"10m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Real Numbers","Polynomials","Pair of Linear Equations","Quadratic Equations","Arithmetic Progressions","Triangles","Coordinate Geometry","Trigonometry","Applications of Trigonometry","Circles","Areas Related to Circles","Surface Areas and Volumes","Statistics","Probability"]},
+  ]},
+  11:{pq:90,subs:[
+    {id:"11p",name:"Physics",icon:"⚛️",color:"#fdecea",ch:["Physical World","Units and Measurements","Motion in a Straight Line","Motion in a Plane","Laws of Motion","Work Energy and Power","Gravitation","Mechanical Properties","Thermal Properties","Thermodynamics","Oscillations","Waves"]},
+    {id:"11c",name:"Chemistry",icon:"🧪",color:"#eafaf1",ch:["Some Basic Concepts","Structure of Atom","Classification of Elements","Chemical Bonding","States of Matter","Thermodynamics","Equilibrium","Redox Reactions","Hydrogen","s-Block Elements","p-Block Elements","Organic Chemistry Basics"]},
+    {id:"11m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Sets","Relations and Functions","Trigonometric Functions","Mathematical Induction","Complex Numbers","Linear Inequalities","Permutations and Combinations","Binomial Theorem","Sequences and Series","Straight Lines","Conic Sections","3D Geometry","Limits and Derivatives","Statistics","Probability"]},
+    {id:"11b",name:"Biology",icon:"🧬",color:"#f0fdf4",ch:["The Living World","Biological Classification","Plant Kingdom","Animal Kingdom","Morphology of Flowering Plants","Anatomy of Flowering Plants","Structural Organisation","Cell The Unit of Life","Biomolecules","Cell Cycle and Division"]},
+  ]},
+  12:{pq:90,subs:[
+    {id:"12p",name:"Physics",icon:"⚛️",color:"#fdecea",ch:["Electric Charges and Fields","Electrostatic Potential","Current Electricity","Moving Charges and Magnetism","Magnetism and Matter","Electromagnetic Induction","Alternating Current","Electromagnetic Waves","Ray Optics","Wave Optics","Dual Nature of Radiation","Atoms","Nuclei","Semiconductor Electronics"]},
+    {id:"12c",name:"Chemistry",icon:"🧪",color:"#eafaf1",ch:["The Solid State","Solutions","Electrochemistry","Chemical Kinetics","Surface Chemistry","Isolation of Elements","p-Block Elements","d and f Block Elements","Coordination Compounds","Haloalkanes","Alcohols Phenols Ethers","Aldehydes Ketones","Amines","Biomolecules"]},
+    {id:"12m",name:"Mathematics",icon:"📐",color:"#e8f4fd",ch:["Relations and Functions","Inverse Trigonometric Functions","Matrices","Determinants","Continuity and Differentiability","Application of Derivatives","Integrals","Application of Integrals","Differential Equations","Vector Algebra","3D Geometry","Linear Programming","Probability"]},
+    {id:"12b",name:"Biology",icon:"🧬",color:"#f0fdf4",ch:["Reproduction in Organisms","Sexual Reproduction in Plants","Human Reproduction","Reproductive Health","Principles of Inheritance","Molecular Basis of Inheritance","Evolution","Human Health and Disease","Food Production","Microbes in Human Welfare","Biotechnology Principles","Biotechnology Applications","Organisms and Populations","Ecosystem","Biodiversity","Environmental Issues"]},
+  ]}
+};
+
+/* ─────────────────────────────────────────────────
+   NOTES (Short + Deep)
+───────────────────────────────────────────────── */
+function getShortNotes(sub, ch, cls) {
+  if(sub==="Physics" && ch==="Motion") return `<h3>📌 Motion</h3><ul><li><strong>Distance:</strong> Total path (scalar) | <strong>Displacement:</strong> Shortest path (vector)</li><li><strong>Speed = Distance/Time</strong> | <strong>Velocity = Displacement/Time</strong></li><li><strong>Acceleration = Δv/t</strong></li></ul><div class="formula">v=u+at | s=ut+½at² | v²=u²+2as</div><div class="tip">These equations need CONSTANT acceleration to work.</div>`;
+  if(sub==="Physics" && ch==="Force and Laws of Motion") return `<h3>📌 Newton's Laws</h3><ul><li><strong>1st:</strong> Inertia — body stays at rest/motion unless force acts</li><li><strong>2nd:</strong> F = ma (Newtons)</li><li><strong>3rd:</strong> Action = equal opposite Reaction (on different bodies)</li></ul><div class="formula">p = mv | Impulse = FΔt = Δp</div><div class="tip">Momentum is always conserved when no external force acts.</div>`;
+  if(sub==="Mathematics" && ch==="Number Systems") return `<h3>📌 Number Types</h3><ul><li>Natural → Whole → Integer → Rational (p/q) → Irrational (√2,π) → Real</li></ul><div class="formula">√2≈1.414 | √3≈1.732 | √5≈2.236</div><div class="tip">Irrational = non-terminating AND non-repeating decimal.</div>`;
+  if(sub==="Biology" && ch==="The Fundamental Unit of Life") return `<h3>📌 The Cell</h3><ul><li>Discovered by Robert Hooke (1665) in cork</li><li>Prokaryotic = no nucleus | Eukaryotic = has nucleus</li><li>Mitochondria = powerhouse | Chloroplast = photosynthesis | Lysosome = suicide bag</li></ul><div class="tip">Plant cell has cell wall + chloroplast. Animal cell has centrioles.</div>`;
+  return `<h3>📌 ${ch} — Short Notes</h3><ul><li>Learn definitions with SI units</li><li>Understand formula conditions</li><li>Draw diagrams wherever structure is involved</li><li>Practice minimum 5 problems per concept</li></ul><div class="tip">Short notes work best written in your OWN words — not copied from the book.</div>`;
+}
+
+function getDeepNotes(sub, ch, cls) {
+  if(sub==="Physics" && ch==="Motion") return `
+<h3>🔬 Motion — Complete Deep Study</h3>
+<p>Everything in the universe moves relative to something else. When we say an object is "moving," we mean it is changing position with respect to a <strong>reference point</strong>. There is no absolute motion.</p>
+<h3>Distance vs Displacement</h3>
+<p><strong>Distance</strong> = total path length (scalar, always positive). <strong>Displacement</strong> = straight-line distance from start to end with direction (vector, can be zero or negative).</p>
+<p>If you walk 3 km East then 4 km North: Distance = 7 km, Displacement = √(3²+4²) = 5 km NE.</p>
+<h3>Speed vs Velocity</h3>
+<p><strong>Speed</strong> = distance/time (scalar). <strong>Velocity</strong> = displacement/time (vector). Same speed, opposite directions = different velocities.</p>
+<h3>Acceleration</h3>
+<p>Rate of change of velocity. Positive = speeding up. Negative = slowing down (retardation/deceleration).</p>
+<div class="formula">a = (v - u) / t</div>
+<h3>Three Equations of Motion (uniform acceleration only)</h3>
+<div class="formula">1st: v = u + at → use when you know u, a, t, want v</div>
+<div class="formula">2nd: s = ut + ½at² → use when you want displacement from time</div>
+<div class="formula">3rd: v² = u² + 2as → use when TIME is not given</div>
+<h3>Free Fall</h3>
+<p>a = g = 9.8 m/s² downward. Dropped from rest (u=0): h = ½gt², t = √(2h/g).</p>
+<h3>Graphs</h3>
+<ul><li>Distance-Time: slope = speed. Horizontal = rest.</li><li>Velocity-Time: slope = acceleration. Area under = displacement.</li></ul>
+<div class="tip">Exam trick: list all given values (u,v,a,s,t) first, identify the unknown, then pick the equation connecting them.</div>`;
+
+  if(sub==="Mathematics" && ch==="Number Systems") return `
+<h3>🔬 Real Number System — Full Depth</h3>
+<h3>Hierarchy (each contains the previous)</h3>
+<ul><li><strong>Natural ℕ:</strong> {1,2,3...} counting numbers, starts at 1</li><li><strong>Whole W:</strong> {0,1,2,3...} adds zero</li><li><strong>Integer ℤ:</strong> {...-2,-1,0,1,2...} adds negatives</li><li><strong>Rational ℚ:</strong> all p/q (q≠0) — includes terminating and repeating decimals</li><li><strong>Irrational:</strong> non-terminating AND non-repeating (√2, √3, π, e)</li><li><strong>Real ℝ:</strong> rational + irrational = every point on the number line</li></ul>
+<h3>Proof √2 is Irrational (Board Exam Proof)</h3>
+<ol><li>Assume √2 = p/q in lowest form (no common factors)</li><li>Then p² = 2q² → p² is even → p is even → p = 2m</li><li>Then 4m² = 2q² → q² = 2m² → q is even</li><li>Both p,q even → they share factor 2 → contradicts lowest form assumption</li><li>Therefore √2 is irrational ✓</li></ol>
+<h3>Laws of Exponents</h3>
+<div class="formula">aᵐ×aⁿ=aᵐ⁺ⁿ | aᵐ÷aⁿ=aᵐ⁻ⁿ | (aᵐ)ⁿ=aᵐⁿ | a⁰=1 | a⁻ⁿ=1/aⁿ</div>
+<h3>Rationalisation</h3>
+<div class="formula">1/(√a+√b) → multiply by (√a-√b)/(√a-√b) → result: (√a-√b)/(a-b)</div>
+<div class="tip">Board rule: Never leave √ in denominator — always rationalise before final answer.</div>`;
+
+  if(sub==="Biology" && ch==="The Fundamental Unit of Life") return `
+<h3>🔬 The Cell — Complete Deep Notes</h3>
+<h3>History</h3>
+<ul><li>1665 Robert Hooke: named cells from cork observation</li><li>1674 Leeuwenhoek: first living cells</li><li>1831 Robert Brown: discovered nucleus</li><li>1838–1839 Schleiden + Schwann: all organisms made of cells</li><li>1855 Virchow: cells arise only from pre-existing cells (Omnis cellula e cellula)</li></ul>
+<h3>Prokaryotic vs Eukaryotic</h3>
+<table><tr><th>Feature</th><th>Prokaryotic</th><th>Eukaryotic</th></tr><tr><td>Nucleus</td><td>No membrane</td><td>Membrane-bound</td></tr><tr><td>Size</td><td>1–10 µm</td><td>10–100 µm</td></tr><tr><td>Examples</td><td>Bacteria</td><td>Plants, Animals</td></tr></table>
+<h3>Plant vs Animal Cell</h3>
+<table><tr><th>Feature</th><th>Plant</th><th>Animal</th></tr><tr><td>Cell wall</td><td>Cellulose ✓</td><td>Absent</td></tr><tr><td>Chloroplast</td><td>Present</td><td>Absent</td></tr><tr><td>Vacuole</td><td>Large central</td><td>Small/absent</td></tr><tr><td>Centriole</td><td>Absent</td><td>Present</td></tr></table>
+<h3>Key Organelles</h3>
+<ul><li>🔵 <strong>Nucleus:</strong> double membrane, contains DNA, nucleolus makes ribosomes</li><li>⚡ <strong>Mitochondria:</strong> double membrane, cristae increase surface area, produces ATP, has own DNA</li><li>🌿 <strong>Chloroplast:</strong> thylakoids + grana contain chlorophyll, stroma has Calvin cycle, own DNA</li><li>📦 <strong>Golgi:</strong> cisternae, cis face (entry) → trans face (exit), modifies and packages proteins</li><li>💣 <strong>Lysosome:</strong> 40 digestive enzymes, breaks down old organelles, called suicide bag</li><li>🌐 <strong>Rough ER:</strong> has ribosomes, makes export proteins | Smooth ER: makes lipids, detox</li></ul>
+<div class="tip">Memory: NMERGL — Nucleus, Mitochondria, ER, Ribosome, Golgi, Lysosome. Story: "Nice Monkeys Eat Rice, Got Lost."</div>`;
+
+  return `<h3>🔬 Deep-Dive: ${ch} — Class ${cls} ${sub}</h3>
+<p>These comprehensive notes cover ${ch} in full detail — definitions, mechanisms, examples, exam strategies, and everything in between.</p>
+<h3>📌 Study Framework</h3>
+<p>For every concept in this chapter, understand it at 3 levels:</p>
+<ol><li><strong>What is it?</strong> — precise definition with example</li><li><strong>How does it work?</strong> — mechanism step by step</li><li><strong>Why does it matter?</strong> — real-world significance</li></ol>
+<h3>📝 Answer Structure (Board Exams)</h3>
+<ul><li><strong>1-mark:</strong> One sentence — definition or single fact</li><li><strong>2-mark:</strong> 3–4 lines — explanation + example</li><li><strong>3-mark:</strong> Definition + explanation + labelled diagram</li><li><strong>5-mark:</strong> Intro + detailed explanation + diagram + real-life application</li></ul>
+<h3>🔄 7-Day Study Plan</h3>
+<ol><li>Day 1: Read full NCERT chapter text</li><li>Day 2: Write short notes from memory</li><li>Day 3: Read these deep notes fully</li><li>Day 4: Solve all DPP questions</li><li>Day 5: Solve all Practice Questions</li><li>Day 6: Previous year board questions</li><li>Day 7: Full revision without notes</li></ol>
+<div class="tip">Best revision technique: close everything, write all you remember, then check and fill gaps. Do this 3 times before the exam.</div>`;
+}
+
+/* sample questions per class */
+const SAMPLE_QS = {
+  6:{
+    "Mathematics":[
+      {q:"LCM of 4 and 6 is:",opts:["8","10","12","24"],ans:2,exp:"4,8,12 / 6,12 → LCM = 12"},
+      {q:"HCF of 12 and 18 is:",opts:["2","4","6","9"],ans:2,exp:"Common factors: 1,2,3,6 → HCF = 6"},
+      {q:"-7 + 10 = ?",opts:["-3","3","17","-17"],ans:1,exp:"-7 + 10 = +3"},
+    ],
+    "default":[
+      {q:"Capital of India:",opts:["Mumbai","New Delhi","Chennai","Kolkata"],ans:1,exp:"New Delhi is India's capital."},
+      {q:"Boiling point of water:",opts:["0°C","50°C","100°C","150°C"],ans:2,exp:"Water boils at 100°C (373K)."},
+    ]
+  },
+  9:{
+    "Physics":[
+      {q:"72 km/h in m/s:",opts:["20","18","24","72"],ans:0,exp:"72 × 1000/3600 = 20 m/s"},
+      {q:"F = ma. If m=5kg, a=3 m/s², F=?",opts:["8N","2N","15N","53N"],ans:2,exp:"F = 5×3 = 15 N"},
+      {q:"Ball at highest point — velocity:",opts:["Max","Zero","Half","Same"],ans:1,exp:"At highest point, vertical v = 0"},
+    ],
+    "Chemistry":[
+      {q:"Sublimation: solid →",opts:["Liquid","Gas","Plasma","None"],ans:1,exp:"Sublimation = solid → gas directly. e.g. dry ice."},
+      {q:"Avogadro's number:",opts:["6.022×10²²","6.022×10²³","6.022×10²⁴","6.022×10²⁰"],ans:1,exp:"1 mole = 6.022×10²³ particles."},
+    ],
+    "Mathematics":[
+      {q:"0.1010010001... is:",opts:["Rational","Irrational","Integer","Natural"],ans:1,exp:"Non-terminating, non-repeating = irrational"},
+      {q:"p(x)=x²-5x+6. p(2)=?",opts:["0","2","4","6"],ans:0,exp:"4-10+6=0. So x=2 is a zero!"},
+    ],
+    "Biology":[
+      {q:"Powerhouse of cell:",opts:["Nucleus","Ribosome","Mitochondria","Chloroplast"],ans:2,exp:"Mitochondria produce ATP energy."},
+      {q:"Suicide bag of cell:",opts:["Golgi","Ribosome","Lysosome","Vacuole"],ans:2,exp:"Lysosome enzymes can destroy the cell."},
+    ]
+  },
+  12:{
+    "Physics":[
+      {q:"Field lines go from:",opts:["- to +","+ to -","+ to +","- to -"],ans:1,exp:"From positive to negative charges."},
+      {q:"d/dx(sin x)=?",opts:["cos x","-cos x","sin x","-sin x"],ans:0,exp:"Standard derivative: d/dx(sin x) = cos x"},
+    ],
+    "default":[
+      {q:"PCR stands for:",opts:["Protein Chain","Polymerase Chain","Primary Copy","None"],ans:1,exp:"Polymerase Chain Reaction — amplifies DNA."},
+      {q:"Molarity unit:",opts:["mol/kg","mol/L","g/L","mol"],ans:1,exp:"Molarity = moles of solute per litre of solution."},
+    ]
+  }
+};
+function getQs(cls, sub) {
+  const c = SAMPLE_QS[cls] || SAMPLE_QS[9];
+  return c[sub] || c["default"] || SAMPLE_QS[6]["default"];
+}
+
+/* ─────────────────────────────────────────────────
+   RENDER HELPERS
+───────────────────────────────────────────────── */
+function renderNotes(sub, ch, idx) {
+  return `<div class="nt-tabs">
+    <button class="ntt active" onclick="swNT(${idx},'s',this)">📄 Short Notes</button>
+    <button class="ntt" onclick="swNT(${idx},'d',this)">📚 Deep-Dive Notes</button>
+  </div>
+  <div id="sn-${idx}" class="notes-body">${getShortNotes(sub,ch,App.cls)}</div>
+  <div id="dn-${idx}" class="notes-body" style="display:none">${getDeepNotes(sub,ch,App.cls)}</div>`;
+}
+function swNT(idx,t,el){
+  document.getElementById('sn-'+idx).style.display=t==='s'?'block':'none';
+  document.getElementById('dn-'+idx).style.display=t==='d'?'block':'none';
+  el.closest('.nt-tabs').querySelectorAll('.ntt').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function renderQs(type, sub, chi, cls, total) {
+  const qs = getQs(cls, sub);
+  const label = type==='dpp'?'DPP':'PQ';
+  return `<ul class="q-list">${qs.map((q,i)=>`
+    <li class="q-item">
+      <div class="q-num">${label} · Q${i+1}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-opts">${q.opts.map((o,oi)=>`<button class="qopt" onclick="ansQ(this,${oi},${q.ans},'qe-${type}-${chi}-${i}')">${String.fromCharCode(65+oi)}. ${o}</button>`).join('')}</div>
+      <div class="q-exp" id="qe-${type}-${chi}-${i}">💡 ${q.exp}</div>
+    </li>`).join('')}</ul>
+    <div class="q-more">Showing ${qs.length} samples · <strong>${total} total ${label} questions</strong> after purchase</div>`;
+}
+function ansQ(btn,chosen,correct,expId){
+  btn.closest('.q-item').querySelectorAll('.qopt').forEach((o,i)=>{
+    o.disabled=true;
+    if(i===correct)o.classList.add('correct');
+    else if(i===chosen)o.classList.add('wrong');
+  });
+  const e=document.getElementById(expId);if(e)e.classList.add('show');
+}
+function toggleCh(i){
+  document.getElementById('chb-'+i).classList.toggle('open');
+  document.getElementById('arr-'+i).classList.toggle('open');
+}
+function swTab(chi,tab,el){
+  ['notes','dpp','pq','lec'].forEach(p=>{
+    const el2=document.getElementById(`cp-${p}-${chi}`);
+    if(el2)el2.classList.toggle('active',p===tab);
+  });
+  el.closest('.ctabs').querySelectorAll('.ctab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ─────────────────────────────────────────────────
+   MAIN APP
+───────────────────────────────────────────────── */
+const App = {
+  cls: 9,
+  init() {
+    // Build class tabs
+    const tabs = document.getElementById('class-tabs');
+    [6,7,8,9,10,11,12].forEach(c=>{
+      const b=document.createElement('button');
+      b.className='ctab-cl'+(c===this.cls?' active':'');
+      b.textContent=`Class ${c}`;
+      b.onclick=()=>{
+        this.cls=c;
+        document.querySelectorAll('.ctab-cl').forEach((el,i)=>el.classList.toggle('active',[6,7,8,9,10,11,12][i]===c));
+        this.renderSubjectGrid();
+      };
+      tabs.appendChild(b);
+    });
+    this.renderSubjectGrid();
+    // Close overlays on backdrop click
+    document.getElementById('login-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)AuthUI.close();});
+    document.getElementById('lock-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('show');});
+  },
+  renderSubjectGrid() {
+    const {pq, subs} = CLASSES[this.cls];
+    document.getElementById('subject-grid').innerHTML = subs.map(s=>`
+      <div class="subject-card" onclick="App.openSubject('${s.id}')">
+        ${Trial.isLocked()?'<div class="badge-lock">🔒 LOCKED</div>':'<div class="badge-free">✨ FREE TRIAL</div>'}
+        <div class="sub-icon" style="background:${s.color}">${s.icon}</div>
+        <h3>${s.name}</h3>
+        <p class="sub-cls">Class ${this.cls}</p>
+        <div class="sub-meta">
+          <span class="sub-tag">📚 ${s.ch.length} ch</span>
+          <span class="sub-tag">📝 Notes</span>
+          <span class="sub-tag">📋 DPP</span>
+          <span class="sub-tag">✏️ ${pq} PQs</span>
+          <span class="sub-tag">🎬 Lectures Soon</span>
+        </div>
+      </div>`).join('');
+  },
+  openSubject(sid) {
+    if(Trial.isLocked()){Payment.openPurchase();return;}
+    const {pq, subs} = CLASSES[this.cls];
+    const s = subs.find(x=>x.id===sid);
+    if(!s) return;
+    document.getElementById('home-section').style.display='none';
+    document.getElementById('home-hero').style.display='none';
+    document.getElementById('chapter-view').style.display='block';
+    document.getElementById('cv-title').textContent=`${s.name} — Class ${this.cls}`;
+    document.getElementById('cv-sub').textContent=`${s.ch.length} Chapters · Short+Deep Notes · DPPs · ${pq} PQs · 🎬 Lectures Soon`;
+    const dpp=Math.floor(pq*.4);
+    document.getElementById('ch-list').innerHTML=s.ch.map((ch,i)=>`
+      <div class="ch-item">
+        <div class="ch-head" onclick="toggleCh(${i})">
+          <div class="ch-left">
+            <div class="ch-num">Ch ${i+1}</div>
+            <div><div class="ch-name">${ch}</div>
+              <div class="ch-tags">
+                <span class="tag tn">📝 Notes</span><span class="tag td">📋 DPP</span>
+                <span class="tag tp">✏️ PQ</span><span class="tag tl">🎬 Soon</span>
+              </div>
+            </div>
+          </div>
+          <span class="ch-arr" id="arr-${i}">▼</span>
+        </div>
+        <div class="ch-body" id="chb-${i}">
+          <div class="ctabs">
+            <button class="ctab active" onclick="swTab(${i},'notes',this)">📝 Notes</button>
+            <button class="ctab" onclick="swTab(${i},'dpp',this)">📋 DPP</button>
+            <button class="ctab" onclick="swTab(${i},'pq',this)">✏️ Practice Q</button>
+            <button class="ctab" onclick="swTab(${i},'lec',this)">🎬 Lecture</button>
+          </div>
+          <div class="cpanel active" id="cp-notes-${i}">${renderNotes(s.name,ch,i)}</div>
+          <div class="cpanel" id="cp-dpp-${i}">${renderQs('dpp',s.name,i,this.cls,dpp)}</div>
+          <div class="cpanel" id="cp-pq-${i}">${renderQs('pq',s.name,i,this.cls,pq)}</div>
+          <div class="cpanel" id="cp-lec-${i}">
+            <div class="lecture-card">
+              <div class="lc-icon">🎬</div>
+              <h3>Lecture Coming Soon!</h3>
+              <p>Video for "<strong>${ch}</strong>" is being recorded by <strong>Aasim Khan</strong>.<br/>You'll be notified when it's live.</p>
+            </div>
+          </div>
+        </div>
+      </div>`).join('');
+    Trial.start();
+    window.scrollTo(0,0);
+  },
+  goBack() {
+    document.getElementById('chapter-view').style.display='none';
+    document.getElementById('home-section').style.display='block';
+    document.getElementById('home-hero').style.display='block';
+    window.scrollTo(0,0);
+  }
+};
+
+// Boot
+App.init();
+</script>
+</body>
+</html>
